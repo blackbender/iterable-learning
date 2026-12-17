@@ -1,0 +1,33 @@
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: senior_lab
+      POSTGRES_USER: lab
+      POSTGRES_PASSWORD: lab_password
+    ports:
+      - "127.0.0.1:5433:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U lab -d senior_lab"]
+      interval: 3s
+      timeout: 3s
+      retries: 15
+
+  app:
+    build: .
+    user: '1000:1000' # set to your uid:gid
+    working_dir: /app
+    volumes:
+      - ./app:/app
+    environment:
+      APP_ENV: dev
+      DATABASE_URL: "postgresql://lab:lab_password@db:5432/senior_lab?serverVersion=17&charset=utf8"
+    depends_on:
+      db:
+        condition: service_healthy
+    command: ["sleep", "infinity"]
+
+volumes:
+  pgdata:
